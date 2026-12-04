@@ -276,8 +276,8 @@ impl<T: Float + FromPrimitive> ODEMethod<T> for ImplicitRungeKuttaMethod<f64> {
 
         // --- 1. Initial guess: k_i = f(t, u) for all i ---
         let f0 = f(t, u);
-        for stage in 0..num_stages {
-            scratch.ks[stage].assign(&f0);
+        for ks in scratch.ks.iter_mut().take(num_stages) {
+            ks.assign(&f0);
         }
 
         // --- 2. Finite-difference Jacobian J at (t, u) ---
@@ -393,9 +393,9 @@ fn build_system_matrix<T>(
     let n_vars = jac.nrows();
     system.fill(T::zero());
 
-    for i in 0..num_stages {
-        for j in 0..num_stages {
-            let coeff = -dt * T::from_f64(method.a[i][j]).unwrap();
+    for (i, row_a) in method.a.iter().enumerate().take(num_stages) {
+        for (j, &a_ij) in row_a.iter().enumerate().take(num_stages) {
+            let coeff = -dt * T::from_f64(a_ij).unwrap();
             for p in 0..n_vars {
                 let row = i * n_vars + p;
                 for q in 0..n_vars {
